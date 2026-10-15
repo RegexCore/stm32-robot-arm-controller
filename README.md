@@ -15,15 +15,12 @@ The project combines low-level hardware access in C with higher-level control lo
 
 ## Engineering Highlights
 
-- Nominal 100 Hz control loop scheduled by timer interrupts; blocking UART output can delay cycles
-- Continuous ADC acquisition via DMA
-- Hybrid C / C++ architecture with clear module separation
-- Forward and inverse kinematics
-- Smooth servo interpolation
-- Emergency stop safety concept
-- AI-assisted robot control via an external MCP host bridge and HC-05 Bluetooth module (see [AI + MCP Host Bridge](#ai--mcp-host-bridge-hc-05))
-
-The software is designed with a modular architecture to ensure a clear separation between hardware abstraction, motion control, mathematical modelling, configuration data and shared data structures. This improves readability, maintainability and extensibility of the codebase.
+- **Manual and automatic control:** Analog joystick input for direct joint control and inverse kinematics for Cartesian point-to-point positioning.
+- **Kinematics and calibration:** Forward kinematics for position calculation, with configurable servo offsets and direction inversion.
+- **Motion control:** Gradual interpolation toward target joint angles and emergency stop functionality.
+- **STM32 peripheral integration:** Nominal 100 Hz control loop scheduled by timer interrupts and continuous ADC acquisition via DMA; blocking UART output can delay control cycles.
+- **Bluetooth and AI integration:** Bidirectional HC-05 communication for remote motion commands and status queries, with AI-assisted control via an external [MCP host bridge](#ai--mcp-host-bridge-hc-05).
+- **Modular C/C++ architecture:** C-based peripheral drivers separated from C++ application logic.
 
 This project was developed as part of personal advanced training in embedded C / C++ and robotics (see [Disclaimer](#disclaimer)).
 
@@ -36,8 +33,6 @@ This project was developed as part of personal advanced training in embedded C /
   - [Table of Contents](#table-of-contents)
   - [Project Overview](#project-overview)
   - [How the System Works](#how-the-system-works)
-  - [Objectives](#objectives)
-  - [Key Features](#key-features)
   - [Hardware Platform](#hardware-platform)
     - [STM32F446 Pin Configuration](#stm32f446-pin-configuration)
     - [External Servo Controller (PCA9685 Servo Shield)](#external-servo-controller-pca9685-servo-shield)
@@ -163,35 +158,6 @@ The overall goal is to provide a clean and technically robust embedded software 
 5. In automatic mode, inverse kinematics calculates joint targets from Cartesian coordinates.
 6. The ServoController interpolates motion toward the target angles.
 7. The PCA9685 generates PWM signals to drive the servos.
-
----
-
-## Objectives
-
-The software was designed with the following objectives in mind:
-
-- Clear separation between hardware-dependent and hardware-independent code
-- Reusable and maintainable software modules
-- Safe and controlled motion of the robotic arm
-- Support for both manual and automatic control strategies
-- Reliable periodic control execution
-- Easy adaptation to different mechanical robot configurations
-- Good traceability and diagnostic capability during development
-
----
-
-## Key Features
-
-- Manual robotic arm control using analog joysticks
-- Automatic point-to-point movement using inverse kinematics
-- Forward kinematics for position calculation from joint angles
-- Smooth servo movement using gradual target interpolation
-- Servo offset correction and servo direction inversion support
-- Emergency stop functionality
-- Modular hardware abstraction for STM32 peripherals
-- Continuous ADC acquisition using DMA
-- Bidirectional serial interface via the HC-05 Bluetooth module for remote motion commands and robot status queries
-- Clean separation between C-based drivers and C++ application logic
 
 ---
 
@@ -389,6 +355,9 @@ class PCA9685Driver {
 class STM32Peripherals {
   +ADC / GPIO / I2C / USART
 }
+class MCPHostBridge {
+  <<external>>
+}
 
 MainApp --> RobotController : creates & injects
 
@@ -403,6 +372,8 @@ ServoController --> PCA9685Driver : PWM
 
 Joystick --> STM32Peripherals : ADC / GPIO
 PCA9685Driver --> STM32Peripherals : I2C
+MCPHostBridge <--> STM32Peripherals : HC-05 / Bluetooth serial
+STM32Peripherals <--> RobotController : USART2 motion commands / status queries & responses
 ```
 
 The firmware follows a layered and modular software structure.  
